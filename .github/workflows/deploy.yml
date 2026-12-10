@@ -1,6 +1,7 @@
-# Deploy ke GitHub Pages; config.js dibuat saat build dari GitHub Secrets.
-# Siapkan: Settings > Secrets and variables > Actions > New repository secret:
-#   SUPABASE_URL, SUPABASE_ANON_KEY.  Lalu Settings > Pages > Source: "GitHub Actions".
+# Deploy ke GitHub Pages; js/config.js dibuat saat build dari Secrets/Variables (tidak ada key di repo).
+# Siapkan: Settings > Secrets and variables > Actions > (tab Secrets ATAU tab Variables, salah satu cukup):
+#   SUPABASE_URL, SUPABASE_ANON_KEY.
+# Lalu: Settings > Pages > Build and deployment > Source: "GitHub Actions"  (WAJIB, bukan "Deploy from a branch").
 name: Deploy
 on:
   push:
@@ -24,15 +25,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Buat js/config.js dari secrets
+      - name: Buat js/config.js dari Secrets/Variables
         run: node scripts/build-config.js
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
       - name: Kumpulkan file yang dipublikasikan
         run: |
-          mkdir dist
+          rm -rf dist && mkdir dist
           cp -r index.html sw.js manifest.json css js assets dist/
+          test -s dist/js/config.js || { echo "GAGAL: dist/js/config.js tidak ada"; exit 1; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
